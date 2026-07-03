@@ -15,6 +15,7 @@ import httpx
 
 from apps.ingestion.base import DataCollector
 from shared.config import settings
+from sqlalchemy.ext.asyncio import AsyncSession
 from shared.exceptions import DataCollectionError, DataValidationError
 from shared.logging import get_logger
 
@@ -252,3 +253,28 @@ class WeatherCollector(DataCollector):
             f"Validated {len(validated)}/{len(data)} weather records"
         )
         return validated
+
+    async def save(
+        self, records: Sequence[dict[str, Any]], session: AsyncSession
+    ) -> int:
+        """Save weather records to the database."""
+        from sqlalchemy import select
+
+        from apps.warehouse.models.weather import WeatherRecord
+
+        saved = 0
+        for record in records:
+            existing = await session.execute(
+                select(WeatherRecord).where(
+                    WeatherRecord.city == record["city"],
+                    WeatherRecord.date == record["date"],
+                )
+            )
+            if existing.scalar_one_or_none() is not None:
+                continue
+
+            w = WeatherRecord(**record)
+            session.add(w)
+            saved += 1
+
+        return saved

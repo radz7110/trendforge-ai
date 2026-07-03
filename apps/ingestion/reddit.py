@@ -14,6 +14,7 @@ from typing import Any
 
 from apps.ingestion.base import DataCollector
 from shared.config import settings
+from sqlalchemy.ext.asyncio import AsyncSession
 from shared.exceptions import DataCollectionError, DataValidationError
 from shared.logging import get_logger
 
@@ -249,3 +250,25 @@ class RedditCollector(DataCollector):
             f"({len(data) - len(validated)} duplicates/dropped)"
         )
         return validated
+
+    async def save(
+        self, records: Sequence[dict[str, Any]], session: AsyncSession
+    ) -> int:
+        """Save Reddit posts to the database."""
+        from sqlalchemy import select
+
+        from apps.warehouse.models.social import SocialPost
+
+        saved = 0
+        for record in records:
+            existing = await session.execute(
+                select(SocialPost).where(SocialPost.post_id == record["post_id"])
+            )
+            if existing.scalar_one_or_none() is not None:
+                continue
+
+            post = SocialPost(**record)
+            session.add(post)
+            saved += 1
+
+        return saved

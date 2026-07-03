@@ -2,7 +2,7 @@
 
 from datetime import date, datetime
 
-from sqlalchemy import Date, DateTime, Float, Integer, String, Text
+from sqlalchemy import Date, DateTime, Float, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from apps.warehouse.models.base import BaseModel
@@ -12,6 +12,9 @@ class TrendSignal(BaseModel):
     """Google Trends data point for a keyword on a specific date in a region."""
 
     __tablename__ = "trend_signals"
+    __table_args__ = (
+        UniqueConstraint("keyword", "date", "region", name="uq_trend_signal_kw_date_region"),
+    )
 
     keyword: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
     date: Mapped[date] = mapped_column(Date, nullable=False, index=True)

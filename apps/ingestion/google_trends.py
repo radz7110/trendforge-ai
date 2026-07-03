@@ -11,6 +11,8 @@ from datetime import date, datetime
 from typing import Any
 
 from pytrends.request import TrendReq
+from sqlalchemy import func
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.ingestion.base import DataCollector
 from shared.exceptions import DataCollectionError, DataValidationError
@@ -231,6 +233,8 @@ class GoogleTrendsCollector(DataCollector):
         """Validate trend records.
 
         Ensures required fields are present and interest_score is reasonable.
+        Interest over time scores are 0-100. Related query values can be
+        larger (raw search volume), so we skip the range check for those.
         """
         if not data:
             raise DataValidationError("No trend data collected")
@@ -242,11 +246,25 @@ class GoogleTrendsCollector(DataCollector):
                 self.logger.warning(f"Skipping record missing keyword/date: {record}")
                 continue
 
-            # Score range check (Google Trends scores are 0-100)
             score = record.get("interest_score", 0)
-            if not (0 <= float(score) <= 100):
-                self.logger.warning(f"Invalid interest_score {score} for {record['keyword']}")
-                continue
+
+            # For interest_over_time records, score should be 0-100
+            # For related_queries records, accept any positive value
+            is_related_query = record.get("related_queries") is not None
+
+            if not is_related_query:
+                # Regular trend data: normalize to 0-100
+                if float(score) > 100:
+                    self.logger.debug(
+                        f"Capping interest_score {score} to 100 for {record['keyword']}"
+                    )
+                    record["interest_score"] = 100.0
+                elif float(score) < 0:
+                    record["interest_score"] = 0.0
+            else:
+                # Related query data: accept any positive value
+                if float(score) < 0:
+                    continue
 
             validated.append(record)
 
@@ -255,3 +273,52 @@ class GoogleTrendsCollector(DataCollector):
             f"({len(data) - len(validated)} dropped)"
         )
         return validated
+
+    async def save(
+        self, records: Sequence[dict[str, Any]], session: AsyncSession
+    ) -> int:
+        """Save trend records to the database.
+
+        Uses check-then-insert to avoid duplicates (works with SQLite).
+        """
+        from sqlalchemy import select
+        from apps.warehouse.models.trends import TrendSignal
+
+        saved = 0
+        skipped = 0
+
+        for record in records:
+            try:
+                # Check if this record already exists
+                existing = await session.execute(
+                    select(TrendSignal).where(
+                        TrendSignal.keyword == record["keyword"],
+                        TrendSignal.date == record["date"],
+                        TrendSignal.region == record["region"],
+                    )
+                )
+                if existing.scalar_one_or_none() is not None:
+                    skipped += 1
+                    continue
+
+                # Insert new record
+                trend = TrendSignal(
+                    keyword=record["keyword"],
+                    date=record["date"],
+                    region=record["region"],
+                    interest_score=float(record.get("interest_score", 0)),
+                    category=record.get("category", "fashion"),
+                    related_queries=record.get("related_queries"),
+                    related_topics=record.get("related_topics"),
+                    fetched_at=record["fetched_at"],
+                    source=record.get("source", "google_trends"),
+                )
+                session.add(trend)
+                saved += 1
+            except Exception as exc:
+                self.logger.debug(f"Skipping record: {exc}")
+                skipped += 1
+                continue
+
+        self.logger.info(f"Saved {saved} records, skipped {skipped} duplicates")
+        return saved

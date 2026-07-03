@@ -5,8 +5,12 @@ All data collectors inherit from this base class.
 
 from abc import ABC, abstractmethod
 from collections.abc import Sequence
+from datetime import datetime
 from typing import Any
 
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from apps.warehouse.database import async_session_factory
 from shared.logging import get_logger
 from shared.types import CollectorStatus
 
@@ -15,7 +19,9 @@ class DataCollector(ABC):
     """Abstract base class for all data collection pipelines.
 
     Each collector (Google Trends, Reddit, Weather, etc.) implements
-    the collect, validate, and transform methods.
+    the collect, validate, and save methods.
+
+    The run() pipeline is: collect → validate → transform → save
 
     Attributes:
         name: Unique collector name (e.g., "google_trends", "reddit").
@@ -72,14 +78,29 @@ class DataCollector(ABC):
         """
         return raw
 
+    @abstractmethod
+    async def save(
+        self, records: Sequence[dict[str, Any]], session: AsyncSession
+    ) -> int:
+        """Save transformed records to the database.
+
+        Args:
+            records: Transformed records ready for insertion.
+            session: SQLAlchemy async session.
+
+        Returns:
+            Number of records saved.
+        """
+        ...
+
     async def run(self, params: dict[str, Any] | None = None) -> int:
-        """Execute the full collect → validate → transform pipeline.
+        """Execute the full collect → validate → transform → save pipeline.
 
         Args:
             params: Optional collector-specific parameters.
 
         Returns:
-            Number of records collected and validated.
+            Number of records saved to the database.
         """
         import time
 
@@ -95,18 +116,22 @@ class DataCollector(ABC):
             self.logger.info(f"Validated {len(validated_data)} records")
 
             transformed_data = self.transform(validated_data)
-            count = len(transformed_data)
 
-            self._status.records_collected += count
-            self._status.last_success_at = __import__("datetime").datetime.utcnow()
+            # Save to database
+            async with async_session_factory() as session:
+                saved_count = await self.save(transformed_data, session)
+                await session.commit()
+
+            self._status.records_collected += saved_count
+            self._status.last_success_at = datetime.utcnow()
             self._status.last_error = None
 
             elapsed = time.time() - start_time
             self.logger.info(
                 f"Collection run complete: {self.name} — "
-                f"{count} records in {elapsed:.2f}s"
+                f"{saved_count} records saved in {elapsed:.2f}s"
             )
-            return count
+            return saved_count
 
         except Exception as exc:
             self._status.last_error = str(exc)
@@ -115,4 +140,4 @@ class DataCollector(ABC):
 
         finally:
             self._status.is_running = False
-            self._status.last_run_at = __import__("datetime").datetime.utcnow()
+            self._status.last_run_at = datetime.utcnow()
