@@ -2,26 +2,27 @@
 
 **AI-Powered Fashion Intelligence Platform**
 
-TrendForge AI enables fashion brands, retailers, and merchandising teams to make data-driven decisions across the entire product lifecycle. The platform integrates data from internal business systems with external sources (social media, search trends, weather) to provide actionable insights through machine learning, computer vision, and natural language processing.
+TrendForge AI enables fashion brands, retailers, and merchandising teams to make data-driven decisions across the entire product lifecycle. The platform integrates data from internal business systems with external sources (search trends, news, social media, research, weather) to provide actionable insights through machine learning, computer vision, and natural language processing.
 
 ---
 
 ## Architecture
 
 ```
-┌─────────────────────────────────────────────────────────┐
-│                    TrendForge AI                         │
-├───────────┬───────────┬───────────┬──────────┬─────────┤
-│  Trend    │  Demand   │  Return   │  Outfit  │  LLM    │
-│Prediction │Forecasting│  Intel    │   Recs   │Assistant│
-├───────────┴───────────┴───────────┴──────────┴─────────┤
-│              FastAPI + React Dashboard                   │
-├─────────────────────────────────────────────────────────┤
-│              Data Ingestion Layer                        │
-│    Google Trends  │  Reddit  │  OpenWeatherMap           │
-├─────────────────────────────────────────────────────────┤
-│              Data Warehouse (SQLite / PostgreSQL)        │
-└─────────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────┐
+│                     TrendForge AI                         │
+├──────────┬──────────┬──────────┬───────────┬────────────┤
+│  Trend   │  Demand  │  Return  │  Outfit   │    LLM     │
+│Prediction│Forecasting│  Intel  │   Recs    │ Assistant  │
+├──────────┴──────────┴──────────┴───────────┴────────────┤
+│               FastAPI + React Dashboard                   │
+├──────────────────────────────────────────────────────────┤
+│               Data Ingestion Layer (6 sources)            │
+│   Google Trends │ Google News │ RSS │ HN │ arXiv │ Stack  │
+│                            Exchange                       │
+├──────────────────────────────────────────────────────────┤
+│               Data Warehouse (SQLite / PostgreSQL)        │
+└──────────────────────────────────────────────────────────┘
 ```
 
 ## Quick Start
@@ -36,7 +37,7 @@ TrendForge AI enables fashion brands, retailers, and merchandising teams to make
 
 ```bash
 # Clone the repository
-git clone https://github.com/your-username/trendforge-ai.git
+git clone https://github.com/radz7110/trendforge-ai.git
 cd trendforge-ai
 
 # Create and activate virtual environment
@@ -49,7 +50,7 @@ pip install -e ".[dev]"
 
 # Configure environment
 cp .env.example .env
-# Edit .env with your API keys (see .env.example for details)
+# Most collectors need no API keys — see .env.example for optional keys
 
 # Run database migrations
 alembic -c apps/warehouse/alembic.ini upgrade head
@@ -65,11 +66,18 @@ npm run dev
 
 ### API Keys
 
-| Service | Required | Get From |
-|---------|----------|----------|
-| Reddit API | Yes | https://www.reddit.com/prefs/apps |
-| OpenWeatherMap | Yes | https://openweathermap.org/api |
-| Google Trends | No | Uses pytrends (no key needed) |
+Six of the seven data sources require no API keys — they work immediately out of the box.
+
+| Service | Key Required? | Get From |
+|---------|--------------|----------|
+| Google Trends | No | Uses pytrends library |
+| Google News | No | Public RSS feeds |
+| RSS Feeds (Vogue, Hypebeast, WWD, etc.) | No | Public RSS feeds |
+| Hacker News | No | Free Algolia HN API |
+| arXiv | No | Free arXiv API |
+| Stack Exchange | No | Free Stack Exchange API |
+| OpenWeatherMap | Yes (free tier) | https://openweathermap.org/api |
+| Reddit | Restricted | Currently unavailable |
 
 ### Development Commands
 
@@ -88,7 +96,7 @@ make run-scheduler # Start data ingestion scheduler
 trendforge-ai/
 ├── apps/
 │   ├── api/            # FastAPI backend
-│   ├── ingestion/      # Data collection pipelines
+│   ├── ingestion/      # Data collection pipelines (7 collectors)
 │   ├── warehouse/      # Database models & migrations
 │   └── frontend/       # React + Vite dashboard
 ├── modules/            # ML/AI intelligence modules
@@ -105,14 +113,27 @@ trendforge-ai/
 
 ## Intelligence Modules
 
-| Module | Status | Description |
-|--------|--------|-------------|
-| Data Ingestion | ✅ Phase 1 | Google Trends, Reddit, Weather collectors |
-| Trend Prediction | 🔜 Phase 2 | NLP + time-series trend detection |
-| Demand Forecasting | 🔜 Phase 2 | Prophet, LSTM, XGBoost forecasting |
-| Return Intelligence | 🔜 Phase 3 | Classification + anomaly detection |
-| Outfit Recommendations | 🔜 Phase 3 | Computer vision + similarity search |
-| LLM Assistant | 🔜 Phase 4 | RAG + Agentic AI for business queries |
+| Module | Phase | Description |
+|--------|-------|-------------|
+| Data Ingestion | [x] Phase 1 | Google Trends, Google News, RSS Feeds, Hacker News, arXiv, Stack Exchange |
+| Trend Prediction | [ ] Phase 2 | NLP + time-series trend detection from 4,300+ data points |
+| Demand Forecasting | [ ] Phase 2 | Prophet, LSTM, XGBoost forecasting by SKU, category, region |
+| Return Intelligence | [ ] Phase 3 | Classification + anomaly detection for returns and fraud |
+| Outfit Recommendations | [ ] Phase 3 | Computer vision + similarity search for outfit completion |
+| LLM Assistant | [ ] Phase 4 | RAG + Agentic AI for natural language business queries |
+
+## Data Sources
+
+| Collector | Records | Schedule | Auth |
+|-----------|---------|----------|------|
+| Google Trends | 2,045 | Daily 3am | None |
+| Google News | 1,540 | Every 3h | None |
+| Hacker News | 315 | Every 6h | None |
+| Stack Exchange | 206 | Every 8h | None |
+| arXiv Papers | 129 | Daily 6am | None |
+| RSS Feeds | 68 | Every 4h | None |
+
+**Total: 4,303 real records collected across 6 free, zero-auth data sources.**
 
 ## Tech Stack
 
