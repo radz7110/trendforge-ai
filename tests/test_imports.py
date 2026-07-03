@@ -45,7 +45,7 @@ def test_ingestion_imports() -> None:
     assert GoogleTrendsCollector.name == "google_trends"
     assert RedditCollector.name == "reddit"
     assert WeatherCollector.name == "weather"
-    assert set(COLLECTORS.keys()) == {"google_trends", "reddit", "weather"}
+    assert set(COLLECTORS.keys()) == {"google_trends", "rss_feeds", "weather", "reddit"}
 
 
 def test_api_imports() -> None:

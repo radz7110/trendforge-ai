@@ -13,6 +13,7 @@ from apscheduler.triggers.cron import CronTrigger
 
 from apps.ingestion.google_trends import GoogleTrendsCollector
 from apps.ingestion.reddit import RedditCollector
+from apps.ingestion.rss_feeds import RSSFeedCollector
 from apps.ingestion.weather import WeatherCollector
 from shared.config import settings
 from shared.logging import get_logger, setup_logging
@@ -23,14 +24,15 @@ logger = get_logger(__name__)
 
 COLLECTORS = {
     "google_trends": GoogleTrendsCollector,
-    "reddit": RedditCollector,
+    "rss_feeds": RSSFeedCollector,
     "weather": WeatherCollector,
+    "reddit": RedditCollector,  # Requires API keys
 }
 
 # Default schedules (cron expressions)
 DEFAULT_SCHEDULES = {
     "google_trends": {"hour": 3, "minute": 0},  # Daily at 3am
-    "reddit": {"hour": "*/6"},  # Every 6 hours
+    "rss_feeds": {"hour": "*/4"},  # Every 4 hours
     "weather": {"hour": 2, "minute": 0},  # Daily at 2am
 }
 

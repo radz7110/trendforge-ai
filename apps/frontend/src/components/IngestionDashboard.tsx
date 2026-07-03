@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import {
   Cloud,
-  Database,
   Loader2,
   Play,
   RefreshCw,
+  Rss,
   TrendingUp,
 } from "lucide-react";
 import {
@@ -30,7 +30,7 @@ interface CollectorStatus {
 
 const COLLECTOR_META: Record<string, { label: string; icon: React.ReactNode }> = {
   google_trends: { label: "Google Trends", icon: <TrendingUp size={16} /> },
-  reddit: { label: "Reddit", icon: <Database size={16} /> },
+  rss_feeds: { label: "RSS Feeds", icon: <Rss size={16} /> },
   weather: { label: "Weather", icon: <Cloud size={16} /> },
 };
 
