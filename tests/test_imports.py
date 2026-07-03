@@ -46,7 +46,8 @@ def test_ingestion_imports() -> None:
     assert RedditCollector.name == "reddit"
     assert WeatherCollector.name == "weather"
     expected = {
-        "google_trends", "rss_feeds", "hackernews", "arxiv", "weather", "reddit"
+        "google_trends", "rss_feeds", "google_news", "hackernews",
+        "arxiv", "stackexchange", "weather", "reddit",
     }
     assert set(COLLECTORS.keys()) == expected
 

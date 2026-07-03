@@ -12,10 +12,12 @@ from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.cron import CronTrigger
 
 from apps.ingestion.arxiv import ArxivCollector
+from apps.ingestion.google_news import GoogleNewsCollector
 from apps.ingestion.google_trends import GoogleTrendsCollector
 from apps.ingestion.hackernews import HackerNewsCollector
 from apps.ingestion.reddit import RedditCollector
 from apps.ingestion.rss_feeds import RSSFeedCollector
+from apps.ingestion.stackexchange import StackExchangeCollector
 from apps.ingestion.weather import WeatherCollector
 from shared.config import settings
 from shared.logging import get_logger, setup_logging
@@ -27,8 +29,10 @@ logger = get_logger(__name__)
 COLLECTORS = {
     "google_trends": GoogleTrendsCollector,
     "rss_feeds": RSSFeedCollector,
+    "google_news": GoogleNewsCollector,
     "hackernews": HackerNewsCollector,
     "arxiv": ArxivCollector,
+    "stackexchange": StackExchangeCollector,
     "weather": WeatherCollector,
     "reddit": RedditCollector,  # Requires API keys
 }
@@ -37,8 +41,10 @@ COLLECTORS = {
 DEFAULT_SCHEDULES = {
     "google_trends": {"hour": 3, "minute": 0},  # Daily at 3am
     "rss_feeds": {"hour": "*/4"},  # Every 4 hours
+    "google_news": {"hour": "*/3"},  # Every 3 hours
     "hackernews": {"hour": "*/6"},  # Every 6 hours
     "arxiv": {"hour": 6, "minute": 0},  # Daily at 6am
+    "stackexchange": {"hour": "*/8"},  # Every 8 hours
     "weather": {"hour": 2, "minute": 0},  # Daily at 2am
 }
 

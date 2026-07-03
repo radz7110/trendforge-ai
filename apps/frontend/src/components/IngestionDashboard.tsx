@@ -2,12 +2,14 @@ import { useEffect, useState } from "react";
 import {
   BookOpen,
   Cloud,
+  Globe,
   Loader2,
   Newspaper,
   Play,
   RefreshCw,
   Rss,
   TrendingUp,
+  MessageSquare,
 } from "lucide-react";
 import {
   AreaChart,
@@ -32,9 +34,11 @@ interface CollectorStatus {
 
 const COLLECTOR_META: Record<string, { label: string; icon: React.ReactNode }> = {
   google_trends: { label: "Google Trends", icon: <TrendingUp size={16} /> },
+  google_news: { label: "Google News", icon: <Globe size={16} /> },
   rss_feeds: { label: "RSS Feeds", icon: <Rss size={16} /> },
   hackernews: { label: "Hacker News", icon: <Newspaper size={16} /> },
   arxiv: { label: "arXiv Papers", icon: <BookOpen size={16} /> },
+  stackexchange: { label: "Stack Exchange", icon: <MessageSquare size={16} /> },
   weather: { label: "Weather", icon: <Cloud size={16} /> },
 };
 
